@@ -1358,8 +1358,8 @@ body {
             <div class="info-box">
                 <div id="tutEmbed" style="width:100%; aspect-ratio:16/9; background:#000; border-radius:12px; margin-bottom:22px; overflow:hidden;"></div>
                 <div class="step"><div class="step-num">১</div><div class="step-text">WATCH AD বাটনে ক্লিক করুন।</div></div>
-                <div class="step"><div class="step-num">২</div><div class="step-text">একটি অ্যাড আসবে, সম্পূর্ণভাবে দেখুন।</div></div>
-                <div class="step"><div class="step-num">৩</div><div class="step-text">৫ সেকেন্ড অপেক্ষা করলে progress বাড়বে।</div></div>
+                <div class="step"><div class="step-num">২</div><div class="step-text">২টি অ্যাড পরপর আসবে (মাঝে ১০ সেকেন্ড বিরতি), সম্পূর্ণভাবে দেখুন।</div></div>
+                <div class="step"><div class="step-num">৩</div><div class="step-text">২টি অ্যাড শেষ হলে ১ ধাপ আনলক হবে ও progress বাড়বে।</div></div>
                 <div class="step"><div class="step-num">৪</div><div class="step-text">অ্যাড না আসলে unlock হবে না — আবার চেষ্টা করুন।</div></div>
             </div>
         </div>
@@ -2198,7 +2198,7 @@ function createDetail(v) {
     const liked = isLiked(v.id);
     let steps = '';
     for (let i = 1; i <= req; i++) {
-        steps += `<div class="dt-step ${i <= count ? 'ok' : i === count + 1 ? 'now' : ''}"><b>${i <= count ? '✓' : i}</b>ধাপ ${i}<br>১টি অ্যাড</div>`;
+        steps += `<div class="dt-step ${i <= count ? 'ok' : i === count + 1 ? 'now' : ''}"><b>${i <= count ? '✓' : i}</b>ধাপ ${i}<br>২টি অ্যাড</div>`;
     }
     steps += `<div class="dt-step ${done ? 'now' : ''}"><b><i class="fas fa-download"></i></b>ডাউনলোড</div>`;
     const el = document.createElement('div');
@@ -2218,7 +2218,7 @@ function createDetail(v) {
             <div class="dt-guide">
                 <div class="dt-head"><span><i class="fas fa-list-ol"></i> আনলক গাইড</span><em>${count}/${req}</em></div>
                 <div class="dt-steps">${steps}</div>
-                <p><i class="fas fa-lightbulb"></i> প্রতি ধাপে ১টি বিজ্ঞাপন শেষ পর্যন্ত দেখুন। স্কিপ করলে আনলক হবে না।</p>
+                <p><i class="fas fa-lightbulb"></i> প্রতি ধাপে ২টি বিজ্ঞাপন শেষ পর্যন্ত দেখুন। স্কিপ করলে আনলক হবে না।</p>
             </div>
             <div class="dt-row">
                 <button class="dt-act" onclick="toggleVideoLike('${v.id}')"><i class="${liked ? 'fas' : 'far'} fa-heart"></i> Like ${getLikeCount(v.id)}</button>
@@ -2451,12 +2451,13 @@ window.handleUnlock = (videoId, req) => {
     const name = video.ad_network_name || networkConfig[key]?.name || key.toUpperCase();
     const net = networkConfig[key];
     if (net && net.enabled === false) { haptic('error'); showToast(`⚠️ ${name} বন্ধ আছে!`, 'error'); return; }
-    currentAdSession = { video, key, name, req };
-    showOverlay(`বিজ্ঞাপন লোড হচ্ছে... (${count + 1}/${req})`);
+    currentAdSession = { video, key, name, req, done: 0 };
+    showOverlay(`বিজ্ঞাপন লোড হচ্ছে... (1/${ADS_PER_STEP})`);
     playSingleAd(video, key, name, req);
 };
 
-const AD_GAP_SECONDS = 7;
+const AD_GAP_SECONDS = 10;   // দুই অ্যাডের মাঝের অপেক্ষা
+const ADS_PER_STEP = 2;      // প্রতি ক্লিকে ২টি অ্যাড = ১ ধাপ আনলক
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 function setOverlayLoading(text) {
@@ -2469,12 +2470,15 @@ function setOverlayLoading(text) {
     document.getElementById('overlayActions').classList.remove('show');
 }
 
-/* এক ক্লিকে সব অ্যাড পরপর চলবে; ফেইল করলে Retry দিলে বাকি অ্যাড থেকে চলবে */
+/* এক ক্লিকে ২টি অ্যাড (১/২, ১০সে গ্যাপ, ২/২) → শেষে progress +১।
+   মাঝে ফেইল করলে Retry দিলে যেটা বাকি সেখান থেকে চলবে। */
 async function playSingleAd(video, key, name, req) {
     const session = currentAdSession;
-    const alive = () => currentAdSession === session && session !== null;
+    if (!session) return;
+    const alive = () => currentAdSession === session;
+    if (typeof session.done !== 'number') session.done = 0;
 
-    while (getProgress(video.id) < req) {
+    while (session.done < ADS_PER_STEP) {
         if (!alive()) return;
         if (getDaily() >= (settings.ads_limit || 20)) {
             hideOverlay(); currentAdSession = null;
@@ -2482,8 +2486,7 @@ async function playSingleAd(video, key, name, req) {
             renderCards();
             return;
         }
-        const cur = getProgress(video.id);
-        setOverlayLoading(`বিজ্ঞাপন লোড হচ্ছে... (${cur + 1}/${req})`);
+        setOverlayLoading(`বিজ্ঞাপন লোড হচ্ছে... (${session.done + 1}/${ADS_PER_STEP})`);
 
         let ok = false;
         try { await playAdByNetwork(key, video); ok = true; } catch (e) {
@@ -2492,10 +2495,10 @@ async function playSingleAd(video, key, name, req) {
         if (!alive()) return;
         if (!ok) { showAdFailure(video, key, name, req); return; }
 
-        setProgress(video.id, cur + 1);
+        session.done++;
         incDaily();
 
-        if (cur + 1 < req) {
+        if (session.done < ADS_PER_STEP) {
             for (let c = AD_GAP_SECONDS; c > 0; c--) {
                 if (!alive()) return;
                 setOverlayLoading(`পরবর্তী বিজ্ঞাপন ${c} সেকেন্ডে শুরু হবে...`);
@@ -2503,10 +2506,13 @@ async function playSingleAd(video, key, name, req) {
             }
         }
     }
-    if (alive()) finishUnlock(video, req);
+    if (!alive()) return;
+    const np = getProgress(video.id) + 1;
+    setProgress(video.id, np);
+    finishUnlock(video, req, np);
 }
 
-function finishUnlock(video, req) {
+function finishUnlock(video, req, np) {
     let count = 5;
     const txt = document.getElementById('loadingText');
     const sub = document.getElementById('loadingSub');
@@ -2521,11 +2527,12 @@ function finishUnlock(video, req) {
         if (count > 0) sub.innerText = `Unlocking in ${count}s...`;
         else {
             clearInterval(t);
-            incrementViewCount(video.id);
+            if (np >= req) incrementViewCount(video.id);
             hideOverlay();
             currentAdSession = null;
             haptic('success');
-            showToast("🎉 Unlock Successful!");
+            if (np >= req) showToast("🎉 Unlock Successful!");
+            else showToast(`✅ Unlocked ${np}/${req}!`);
             if (document.getElementById('singleView').classList.contains('active')) openSingle(video.id);
             else renderCards();
         }
@@ -2546,7 +2553,7 @@ function showAdFailure(video, key, name, req) {
         if (!currentAdSession) return;
         const { video: v, key: k, name: n, req: r } = currentAdSession;
         document.getElementById('loaderContainer').className = 'loader-container';
-        setOverlayLoading(`বিজ্ঞাপন লোড হচ্ছে... (${getProgress(v.id) + 1}/${r})`);
+        setOverlayLoading(`বিজ্ঞাপন লোড হচ্ছে... (${(currentAdSession.done || 0) + 1}/${ADS_PER_STEP})`);
         setTimeout(() => playSingleAd(v, k, n, r), 300);
     };
     document.getElementById('overlayCancelBtn').onclick = () => {
