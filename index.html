@@ -2452,30 +2452,61 @@ window.handleUnlock = (videoId, req) => {
     const net = networkConfig[key];
     if (net && net.enabled === false) { haptic('error'); showToast(`⚠️ ${name} বন্ধ আছে!`, 'error'); return; }
     currentAdSession = { video, key, name, req };
-    showOverlay(`Loading ${name}...`);
+    showOverlay(`বিজ্ঞাপন লোড হচ্ছে... (${count + 1}/${req})`);
     playSingleAd(video, key, name, req);
 };
 
-async function playSingleAd(video, key, name, req) {
+const AD_GAP_SECONDS = 7;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+function setOverlayLoading(text) {
     const txt = document.getElementById('loadingText');
-    const sub = document.getElementById('loadingSub');
-    const cur = getProgress(video.id);
-    txt.innerText = `Ad ${cur + 1} / ${req}`;
+    txt.innerText = text;
     txt.className = 'loading-text';
-    sub.innerText = `${name} • Please wait...`;
+    document.getElementById('loadingSub').innerText = '';
     document.getElementById('loaderContainer').className = 'loader-container';
-    document.getElementById('loaderIcon').innerHTML = '<i class="fas fa-crown"></i>';
+    document.getElementById('loaderIcon').innerHTML = '';
     document.getElementById('overlayActions').classList.remove('show');
-    let ok = false;
-    try { await playAdByNetwork(key, video); ok = true; } catch(e) { 
-        console.warn("Ad failed:", key, e);
-        ok = false; 
-    }
-    if (ok) startCountdown(video, req);
-    else showAdFailure(video, key, name, req);
 }
 
-function startCountdown(video, req) {
+/* এক ক্লিকে সব অ্যাড পরপর চলবে; ফেইল করলে Retry দিলে বাকি অ্যাড থেকে চলবে */
+async function playSingleAd(video, key, name, req) {
+    const session = currentAdSession;
+    const alive = () => currentAdSession === session && session !== null;
+
+    while (getProgress(video.id) < req) {
+        if (!alive()) return;
+        if (getDaily() >= (settings.ads_limit || 20)) {
+            hideOverlay(); currentAdSession = null;
+            haptic('error'); showToast("Daily limit reached!", 'error');
+            renderCards();
+            return;
+        }
+        const cur = getProgress(video.id);
+        setOverlayLoading(`বিজ্ঞাপন লোড হচ্ছে... (${cur + 1}/${req})`);
+
+        let ok = false;
+        try { await playAdByNetwork(key, video); ok = true; } catch (e) {
+            console.warn("Ad failed:", key, e);
+        }
+        if (!alive()) return;
+        if (!ok) { showAdFailure(video, key, name, req); return; }
+
+        setProgress(video.id, cur + 1);
+        incDaily();
+
+        if (cur + 1 < req) {
+            for (let c = AD_GAP_SECONDS; c > 0; c--) {
+                if (!alive()) return;
+                setOverlayLoading(`পরবর্তী বিজ্ঞাপন ${c} সেকেন্ডে শুরু হবে...`);
+                await sleep(1000);
+            }
+        }
+    }
+    if (alive()) finishUnlock(video, req);
+}
+
+function finishUnlock(video, req) {
     let count = 5;
     const txt = document.getElementById('loadingText');
     const sub = document.getElementById('loadingSub');
@@ -2490,15 +2521,11 @@ function startCountdown(video, req) {
         if (count > 0) sub.innerText = `Unlocking in ${count}s...`;
         else {
             clearInterval(t);
-            const np = getProgress(video.id) + 1;
-            setProgress(video.id, np);
-            incDaily();
-            if (np >= req) incrementViewCount(video.id);
+            incrementViewCount(video.id);
             hideOverlay();
             currentAdSession = null;
             haptic('success');
-            if (np >= req) showToast("🎉 Unlock Successful!");
-            else showToast(`✅ Ad ${np}/${req} done!`);
+            showToast("🎉 Unlock Successful!");
             if (document.getElementById('singleView').classList.contains('active')) openSingle(video.id);
             else renderCards();
         }
@@ -2519,10 +2546,7 @@ function showAdFailure(video, key, name, req) {
         if (!currentAdSession) return;
         const { video: v, key: k, name: n, req: r } = currentAdSession;
         document.getElementById('loaderContainer').className = 'loader-container';
-        document.getElementById('loaderIcon').innerHTML = '<i class="fas fa-crown"></i>';
-        txt.className = 'loading-text';
-        txt.innerText = `Loading ${n}...`;
-        document.getElementById('overlayActions').classList.remove('show');
+        setOverlayLoading(`বিজ্ঞাপন লোড হচ্ছে... (${getProgress(v.id) + 1}/${r})`);
         setTimeout(() => playSingleAd(v, k, n, r), 300);
     };
     document.getElementById('overlayCancelBtn').onclick = () => {
