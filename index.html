@@ -1986,6 +1986,12 @@ function initApp() {
 }
 
 /* ============ DEEP LINK ============ */
+/* "video_ID" বা "file_ID" থেকে শুধু ID বের করে (ID-র ভিতরের _ বা - কাটে না) */
+function parseVideoParam(v) {
+    v = decodeURIComponent(String(v || ''));
+    const m = v.match(/^(?:video|file)_(.+)$/);
+    return m ? m[1] : v;
+}
 function captureDeepLink() {
     let videoId = null;
     if (window.location.hash) {
@@ -1995,12 +2001,12 @@ function captureDeepLink() {
         if (!videoId && m2) videoId = m2[1];
     }
     if (!videoId && tg?.initDataUnsafe?.start_param) {
-        videoId = tg.initDataUnsafe.start_param.split('_')[0];
+        videoId = parseVideoParam(tg.initDataUnsafe.start_param);
     }
     if (!videoId) {
         const p = new URLSearchParams(window.location.search);
-        const fp = p.get('file') || p.get('video') || p.get('start');
-        if (fp) videoId = fp.split('_')[0];
+        const fp = p.get('file') || p.get('video') || p.get('start') || p.get('startapp') || p.get('tgWebAppStartParam');
+        if (fp) videoId = parseVideoParam(fp);
     }
     if (videoId && videoId.startsWith('-')) videoId = videoId.substring(1);
     if (videoId) pendingDeepLinkId = videoId;
@@ -2410,7 +2416,9 @@ window.copyLink = (id) => {
     haptic('light');
     const cleanId = id.startsWith('-') ? id.substring(1) : id;
     const botLink = (settings.bot_app_link || BOT_APP_LINK).trim().replace(/\/$/, '');
-    const tgLink = `${botLink}?start=video_${cleanId}`;
+    /* বট লিংকে মিনি-অ্যাপের নাম থাকলে (t.me/BOT/APP) সরাসরি অ্যাপ খুলবে, নাহলে বট /start */
+    const hasApp = /t\.me\/[^\/?]+\/[^\/?]+/.test(botLink);
+    const tgLink = hasApp ? `${botLink}?startapp=video_${cleanId}` : `${botLink}?start=video_${cleanId}`;
     if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(tgLink).then(() => showToast("🔗 Link Copied!")).catch(() => fallbackCopy(tgLink));
     } else fallbackCopy(tgLink);
