@@ -1018,6 +1018,25 @@ body {
 .loader-container.success .loader-icon { color: #10b981; }
 .loader-container.error .loader-icon { color: #ef4444; }
 
+/* ===== লোডিং স্পিনার (শুধু loading অবস্থায়): কালো ডিস্ক + লাল আভা + ঘূর্ণায়মান আর্ক ===== */
+.loader-container:not(.success):not(.error) { margin-bottom: 6px; }
+.loader-container:not(.success):not(.error)::before {
+    content: ''; position: absolute; inset: 22px;
+    border-radius: 50%;
+    background: #0e0908;
+    box-shadow: 0 0 42px 14px rgba(255, 70, 100, 0.26);
+}
+.loader-container:not(.success):not(.error) .loader-ring:nth-child(2),
+.loader-container:not(.success):not(.error) .loader-ring:nth-child(3),
+.loader-container:not(.success):not(.error) .loader-icon { display: none; }
+.loader-container:not(.success):not(.error) .loader-ring:nth-child(1) {
+    inset: 22px; border: 0;
+    background: conic-gradient(#ff5671 0 25%, transparent 0);
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px));
+            mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 4.5px));
+    animation: spin 1s linear infinite;
+}
+
 .loading-text {
     color: white; font-size: 17px; font-weight: 700;
     margin-bottom: 8px; text-align: center;
