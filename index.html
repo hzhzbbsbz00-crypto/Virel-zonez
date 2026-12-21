@@ -1161,6 +1161,33 @@ body {
 .wc-item i{width:26px;height:26px;border-radius:8px;font-size:12px}
 .wc-btn{margin-top:8px;padding:11px;border-radius:13px;font-size:14.5px}
 @media (max-height:560px){.wc-star{display:none}.wc-item{display:none}}
+/* ===== PINK THEME + DETAIL PAGE ===== */
+:root{--primary:#ff2d75;--primary-light:#ff8fb8;--primary-gradient:linear-gradient(120deg,#ff2d75,#ff6fa5,#e879f9);--bg-main:#0c0610;--bg-elevated:#160a12;--bg-card:#1b0b12;--bg-card-hover:#2a101b;--bg-nav:rgba(19,8,10,.96);--glass-border:rgba(255,45,120,.22)}
+.dt-title{font:700 19px/1.5 'Hind Siliguri',sans-serif;margin:14px 0}
+.dt-box{background:#14080a;border:1px solid var(--glass-border);border-radius:24px;padding:16px}
+.dt-media{position:relative;aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#1b0b12}
+.dt-media img{width:100%;height:100%;object-fit:cover}
+.dt-media span{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.7);padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700}
+.dt-row{display:flex;gap:10px;margin-top:14px}
+.dt-row button{border:1px solid var(--glass-border);border-radius:16px;font:700 13px inherit;font-family:inherit;cursor:pointer}
+.dt-unlock{flex:1;padding:17px;background:var(--primary-gradient);color:#1a0610}
+.dt-unlock.done{background:#10b981}
+.dt-side{width:56px;background:#2a0c14;color:#ff8fb8}
+.dt-act{flex:1;padding:11px;background:#220b12;color:#f5dbe4}
+.dt-guide{margin-top:14px;padding:14px;border-radius:18px;background:#210a11;border:1px solid var(--glass-border);font-family:'Hind Siliguri',sans-serif}
+.dt-head{display:flex;justify-content:space-between;font-weight:700;font-size:14px}
+.dt-head em{font-style:normal;color:#ff2d75}
+.dt-steps{display:flex;overflow-x:auto;margin:14px 0}
+.dt-step{flex:1 0 64px;text-align:center;font-size:11.5px;color:#a8838f;position:relative}
+.dt-step+.dt-step::before{content:'';position:absolute;top:17px;right:calc(50% + 18px);width:calc(100% - 36px);height:2px;background:#4a1c2a}
+.dt-step b{display:flex;width:36px;height:36px;margin:0 auto 6px;border-radius:50%;border:2px solid #5a1f31;align-items:center;justify-content:center;font-size:13px}
+.dt-step.now,.dt-step.ok{color:#ffd0e0}
+.dt-step.now b,.dt-step.ok b{border-color:#ff6fa5;background:var(--primary-gradient);color:#1a0610}
+.dt-guide p{border-top:1px solid var(--glass-border);padding-top:10px;font-size:12px;line-height:1.6;color:#b9959f}
+.dt-more{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.dt-more button{background:var(--bg-card);border:1px solid var(--glass-border);border-radius:14px;overflow:hidden;color:#fff;font:600 12px 'Hind Siliguri',sans-serif;text-align:left;padding:0}
+.dt-more img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.dt-more span{display:block;padding:7px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
@@ -1859,7 +1886,8 @@ window.toggleVideoLike = (videoId) => {
         myLikes.add(videoId); saveUserLikes();
         showToast('❤️ লাইক করা হয়েছে!');
     }
-    renderCards(); renderLiked(); updateStats();
+    renderCards();
+    if (document.getElementById('singleView').classList.contains('active')) { const c = document.querySelector('#singleCardContainer .dt-act i'); if (c) openSingle(videoId); } renderLiked(); updateStats();
 };
 
 function getCommentLikeCount(vid, cid) { return commentLikesCache[vid]?.[cid]?.count || 0; }
@@ -2096,6 +2124,53 @@ function createCard(v) {
                 <span>Comment</span>
             </button>
         </div>`;
+    el.querySelector('.media').onclick = e => { if (!e.target.closest('button')) openSingle(v.id); };
+    return el;
+}
+
+/* ============ DETAIL PAGE ============ */
+function createDetail(v) {
+    const req = v.ad_watches_required || 1;
+    const count = Math.min(getProgress(v.id), req);
+    const done = count >= req;
+    const liked = isLiked(v.id);
+    let steps = '';
+    for (let i = 1; i <= req; i++) {
+        steps += `<div class="dt-step ${i <= count ? 'ok' : i === count + 1 ? 'now' : ''}"><b>${i <= count ? '✓' : i}</b>ধাপ ${i}<br>১টি অ্যাড</div>`;
+    }
+    steps += `<div class="dt-step ${done ? 'now' : ''}"><b><i class="fas fa-download"></i></b>ডাউনলোড</div>`;
+    const el = document.createElement('div');
+    el.innerHTML = `
+        <h2 class="dt-title">${escapeHtml(v.name)}</h2>
+        <div class="dt-box">
+            <div class="dt-media">
+                <img src="${escapeHtml(v.image_url)}" alt="">
+                <span><i class="fas fa-eye"></i> ${Number(v.view_count) || 0}</span>
+            </div>
+            <div class="dt-row">
+                <button class="dt-unlock ${done ? 'done' : ''}" onclick="handleUnlock('${v.id}', ${req})">
+                    <i class="fas fa-${done ? 'download' : 'lock'}"></i> ${done ? 'DOWNLOAD' : `UNLOCK (${count}/${req})`}
+                </button>
+                <button class="dt-side" aria-label="Share" onclick="copyLink('${v.id}')"><i class="fas fa-share-nodes"></i></button>
+            </div>
+            <div class="dt-guide">
+                <div class="dt-head"><span><i class="fas fa-list-ol"></i> আনলক গাইড</span><em>${count}/${req}</em></div>
+                <div class="dt-steps">${steps}</div>
+                <p><i class="fas fa-lightbulb"></i> প্রতি ধাপে ১টি বিজ্ঞাপন শেষ পর্যন্ত দেখুন। স্কিপ করলে আনলক হবে না।</p>
+            </div>
+            <div class="dt-row">
+                <button class="dt-act" onclick="toggleVideoLike('${v.id}')"><i class="${liked ? 'fas' : 'far'} fa-heart"></i> Like ${getLikeCount(v.id)}</button>
+                <button class="dt-act" onclick="openCommentModal('${v.id}')"><i class="fas fa-comment-dots"></i> Comment</button>
+            </div>
+        </div>
+        <div class="dt-more"></div>`;
+    const more = el.querySelector('.dt-more');
+    allVideos.filter(x => x.id !== v.id).slice(0, 6).forEach(x => {
+        const b = document.createElement('button');
+        b.innerHTML = `<img src="${escapeHtml(x.image_url)}" loading="lazy" alt=""><span>${escapeHtml(x.name)}</span>`;
+        b.onclick = () => { window.scrollTo(0, 0); openSingle(x.id); };
+        more.appendChild(b);
+    });
     return el;
 }
 
@@ -2488,10 +2563,12 @@ window.openSingle = (id) => {
         x.id === id || x.id === '-' + id || x.id.replace(/^-/, '') === id
     );
     if (!v) return;
+    const first = !document.getElementById('singleView').classList.contains('active');
     document.getElementById('mainContent').style.display = 'none';
+    if (first) window.scrollTo(0, 0);
     document.getElementById('singleView').classList.add('active');
     document.getElementById('singleCardContainer').innerHTML = '';
-    document.getElementById('singleCardContainer').appendChild(createCard(v));
+    document.getElementById('singleCardContainer').appendChild(createDetail(v));
     if (tg?.BackButton) tg.BackButton.show();
     try { window.history.pushState({}, '', window.location.pathname + '?file=' + v.id); } catch(e) {}
 };
