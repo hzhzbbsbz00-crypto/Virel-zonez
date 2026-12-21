@@ -1203,7 +1203,7 @@ body {
 .dt-step.now,.dt-step.ok{color:#ffd0e0}
 .dt-step.now b,.dt-step.ok b{border-color:#ff6fa5;background:var(--primary-gradient);color:#1a0610}
 .dt-guide p{border-top:1px solid var(--glass-border);padding-top:10px;font-size:12px;line-height:1.6;color:#b9959f}
-.dt-more{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.dt-more{display:block;margin-top:16px}
 .dt-more button{background:var(--bg-card);border:1px solid var(--glass-border);border-radius:14px;overflow:hidden;color:#fff;font:600 12px 'Hind Siliguri',sans-serif;text-align:left;padding:0}
 .dt-more img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
 .dt-more span{display:block;padding:7px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2246,12 +2246,19 @@ function createDetail(v) {
         </div>
         <div class="dt-more"></div>`;
     const more = el.querySelector('.dt-more');
-    allVideos.filter(x => x.id !== v.id).slice(0, 6).forEach(x => {
-        const b = document.createElement('button');
-        b.innerHTML = `<img src="${escapeHtml(x.image_url)}" loading="lazy" alt=""><span>${escapeHtml(x.name)}</span>`;
-        b.onclick = () => { window.scrollTo(0, 0); openSingle(x.id); };
-        more.appendChild(b);
-    });
+    /* হোম পেজের মতো: নতুন ভিডিও / মোস্ট ভিউড / ট্রেন্ডিং (বর্তমান ভিডিও বাদে) */
+    const others = allVideos.filter(x => x.id !== v.id);
+    if (others.length) {
+        const byViews = (a, b) => (b.view_count || 0) - (a.view_count || 0);
+        const heat = x => getLikeCount(x.id) * 10 + (x.view_count || 0);
+        more.appendChild(createRow('নতুন ভিডিও', 'fa-bolt', 'NEW', 'new', others.slice(0, 10)));
+        more.appendChild(createRow('মোস্ট ভিউড', 'fa-eye', 'TOP', 'top', [...others].sort(byViews).slice(0, 10)));
+        more.appendChild(createRow('ট্রেন্ডিং', 'fa-fire', 'HOT', 'hot', [...others].sort((a, b) => heat(b) - heat(a)).slice(0, 10)));
+        more.querySelectorAll('.hr-card').forEach(btn => {
+            const orig = btn.onclick;
+            btn.onclick = e => { window.scrollTo(0, 0); orig && orig.call(btn, e); };
+        });
+    }
     return el;
 }
 
