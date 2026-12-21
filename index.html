@@ -15,13 +15,6 @@
 <!-- ============ TELEGRAM + AD SDKs ============ -->
 <script src="https://telegram.org/js/telegram-web-app.js?56"></script>
 <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
-<script src="https://ads.bengalads.com/sdk/telegram-interstitial.js"></script>
-<script type="text/javascript" src="https://cdn.tgads.space/assets/js/adexium-widget.min.js"></script>
-<script src="https://js.onclckvd.com/in-stream-ad-admanager/tma.js"></script>
-<script src="https://ad.gigapub.tech/script?id=8134"></script>
-<script src="https://sdk.taddy.pro/web/taddy.min.js" data-pub-id="d52908775fd0f216c33e24a730d4c9b5"></script>
-<script src="https://libtl.com/sdk.js" data-zone="11763519" data-sdk="show_11763519"></script>
-<script src="https://sdk.adsbitvex.com/functions/v1/ad-script?appid=000414"></script>
 
 <style>
 :root {
@@ -1536,14 +1529,14 @@ import { getDatabase, ref, onValue, runTransaction, push, set, remove } from "ht
 
 /* ============ FIREBASE ============ */
 const firebaseConfig = {
-    apiKey: "AIzaSyBcGw8MQcehj6-GWhP2TpcE-A_-ovKSPGI",
-    authDomain: "vip-viral-videos-916c1.firebaseapp.com",
-    databaseURL: "https://vip-viral-videos-916c1-default-rtdb.firebaseio.com",
-    projectId: "vip-viral-videos-916c1",
-    storageBucket: "vip-viral-videos-916c1.firebasestorage.app",
-    messagingSenderId: "157579562900",
-    appId: "1:157579562900:web:716b26bbf45d975d884981",
-    measurementId: "G-39ZM6ZLF7F"
+    apiKey: "AIzaSyANnz9nk77x-QuJF0qg_tSswxzKS6C024Q",
+    authDomain: "golden-reword.firebaseapp.com",
+    databaseURL: "https://golden-reword-default-rtdb.firebaseio.com",
+    projectId: "golden-reword",
+    storageBucket: "golden-reword.firebasestorage.app",
+    messagingSenderId: "101947107820",
+    appId: "1:101947107820:web:dd937d2aa80eff2e1e78c9",
+    measurementId: "G-026Q64ZZYC"
 };
 const app = initializeApp(firebaseConfig);
 const db = getDatabase(app);
@@ -1563,9 +1556,9 @@ let allVideos = [];
 let filters = [];
 let menuLinks = [];
 let networkConfig = {};
-let legacyAdsgramIds = [];
+let adsgramIds = { reward: "", inter: "" };
 let legacyBanners = [];
-let settings = { ads_limit: 20, bot_app_link: BOT_APP_LINK, monetag_id: "" };
+let settings = { ads_limit: 20, bot_app_link: BOT_APP_LINK };
 let currentFilter = 'all';
 let pendingDeepLinkId = null;
 let currentAdSession = null;
@@ -1882,30 +1875,9 @@ function initApp() {
     renderUserBadge();
     loadUserStorage();
     syncFromCloud();
-    initBengalAds();
-    initAdexium();
-    initOnClickA(networkConfig?.onclicka?.adId || '6151070');
-    waitForAdsBitvex(15000).catch(e => console.warn(e.message));
-
-    onValue(ref(db, 'settings/adNetworks'), s => {
-        networkConfig = s.val() || {};
-        if (typeof BengalAds !== 'undefined') {
-            try {
-                BengalAds.init({
-                    appId: networkConfig.bengalads?.appId || "tma_98271f9d85ac527b81a712b889a7b5576f2c3f08",
-                    formatId: networkConfig.bengalads?.adId || "int_ed2771990e1cca356683e1c098d94a0f68b9696c",
-                    telegramInitData: window.Telegram?.WebApp?.initData || ""
-                });
-            } catch(e) {}
-        }
-        if (networkConfig.onclicka?.adId) initOnClickA(networkConfig.onclicka.adId);
-        if (window.Taddy && typeof window.Taddy.ready === 'function') {
-            try { window.Taddy.ready(); } catch(e) {}
-        }
-    });
-    onValue(ref(db, 'ads_config/interstitial_ids'), s => {
-        legacyAdsgramIds = [];
-        if (s.val()) Object.values(s.val()).forEach(id => legacyAdsgramIds.push(id));
+    onValue(ref(db, 'settings'), s => {
+        const v = s.val() || {};
+        adsgramIds = { reward: String(v.adsgram_reward_id || '').trim(), inter: String(v.adsgram_interstitial_id || '').trim() };
     });
     onValue(ref(db, 'ads_config/banners'), s => {
         legacyBanners = [];
@@ -1919,8 +1891,7 @@ function initApp() {
             const rs = s.val();
             settings = {
                 ads_limit: rs.ads_limit || 20,
-                bot_app_link: rs.bot_app_link || BOT_APP_LINK,
-                monetag_id: rs.monetag_id || ""
+                bot_app_link: rs.bot_app_link || BOT_APP_LINK
             };
             if (rs.tutorial_id) {
                 document.getElementById('tutEmbed').innerHTML = `<iframe src="${rs.tutorial_id}" style="width:100%;height:100%;border:0" allowfullscreen></iframe>`;
@@ -1969,9 +1940,6 @@ function initApp() {
 
     captureDeepLink();
 
-    if (window.Taddy && typeof window.Taddy.ready === 'function') {
-        try { window.Taddy.ready(); } catch(e) {}
-    }
 
     const cInput = document.getElementById('commentInput');
     if (cInput) cInput.addEventListener('keypress', e => { if (e.key === 'Enter') submitComment(); });
@@ -2300,20 +2268,9 @@ function createCard(v) {
     const isPremium = v.premium === true || req > 1;
 
     const adNetworkName = v.ad_network_name || (v.ad_network ? v.ad_network.charAt(0).toUpperCase() + v.ad_network.slice(1) : 'Adsgram');
-    const adNetworkIcon = {
-        adsgram: 'fa-bullseye',
-        monetag: 'fa-sack-dollar',
-        bengalads: 'fa-b',
-        taddy: 'fa-fire',
-        adsbitvex: 'fa-box',
-        adexium: 'fa-gem',
-        onclicka: 'fa-hand-pointer',
-        gigapub: 'fa-rocket'
-    }[v.ad_network || 'adsgram'] || 'fa-bullhorn';
+    const adNetworkIcon = 'fa-bullseye';
 
-    const adNetworkBadge = v.ad_network
-        ? `<div class="ad-network-badge"><i class="fas ${adNetworkIcon}"></i> ${escapeHtml(adNetworkName)}</div>`
-        : '';
+    const adNetworkBadge = '';
 
     const el = document.createElement('div');
     el.className = 'card';
@@ -2432,183 +2389,19 @@ function fallbackCopy(text) {
 }
 
 /* ============ AD SYSTEMS ============ */
-function initBengalAds() {
-    try {
-        if (typeof BengalAds !== 'undefined') {
-            BengalAds.init({
-                appId: networkConfig?.bengalads?.appId || "tma_98271f9d85ac527b81a712b889a7b5576f2c3f08",
-                formatId: networkConfig?.bengalads?.adId || "int_ed2771990e1cca356683e1c098d94a0f68b9696c",
-                telegramInitData: window.Telegram?.WebApp?.initData || ""
-            });
-        }
-    } catch(e) {}
-}
-function playBengalAdsAd(formatId) {
-    return new Promise((res, rej) => {
-        if (typeof BengalAds === 'undefined') return rej("BengalAds SDK missing");
-        try {
-            if (formatId) {
-                BengalAds.init({
-                    appId: networkConfig?.bengalads?.appId || "tma_98271f9d85ac527b81a712b889a7b5576f2c3f08",
-                    formatId: String(formatId),
-                    telegramInitData: window.Telegram?.WebApp?.initData || ""
-                });
-            }
-            BengalAds.showInterstitial().then(() => res()).catch(rej);
-        } catch(e) { rej(e); }
-    });
-}
 function playAdsgramAd(blockId) {
     return new Promise((res, rej) => {
         if (!window.Adsgram) return rej("Adsgram SDK missing");
         if (!blockId) return rej("Adsgram blockId missing");
         try {
-            window.Adsgram.init({ blockId: String(blockId) })
-                .show().then(() => res()).catch((e) => rej(e));
-        } catch(e) { rej(e); }
+            window.Adsgram.init({ blockId: String(blockId) }).show().then(res).catch(rej);
+        } catch (e) { rej(e); }
     });
 }
-function playMonetagAd(zoneId) {
-    return new Promise((res, rej) => {
-        const id = String(zoneId || '11763519');
-        const fnName = 'show_' + id;
-        const fn = window[fnName] || (typeof window.show_11763519 === 'function' ? window.show_11763519 : null);
-        if (typeof fn !== 'function') return rej("Monetag SDK missing or zone not loaded");
-        try {
-            const result = fn();
-            if (result && typeof result.then === 'function') {
-                result.then(() => res()).catch(() => {
-                    try {
-                        const r2 = fn('pop');
-                        if (r2 && typeof r2.then === 'function') r2.then(() => res()).catch(rej);
-                        else res();
-                    } catch(e) { rej(e); }
-                });
-            } else {
-                setTimeout(() => res(), 600);
-            }
-        } catch(e) { rej(e); }
-    });
-}
-function playTaddyAd(pubId) {
-    return new Promise((res, rej) => {
-        if (!window.Taddy || typeof window.Taddy.ads !== 'function') return rej("Taddy SDK missing");
-        try {
-            const ads = window.Taddy.ads();
-            if (!ads || typeof ads.interstitial !== 'function') return rej("Taddy interstitial missing");
-            ads.interstitial()
-                .then((success) => success ? res() : rej("Taddy ad skipped"))
-                .catch(rej);
-        } catch(e) { rej(e); }
-    });
-}
-function waitForAdsBitvex(timeout = 10000) {
-    return new Promise((resolve, reject) => {
-        const start = Date.now();
-        const check = () => {
-            if (typeof window.showadsbitvex === 'function') resolve(true);
-            else if (Date.now() - start > timeout) reject(new Error("AdsBitvex SDK not ready"));
-            else setTimeout(check, 300);
-        };
-        check();
-    });
-}
-function playAdsBitvexAd() {
-    return new Promise(async (res, rej) => {
-        try {
-            await waitForAdsBitvex(8000);
-            await window.showadsbitvex();
-            res();
-        } catch(e) { rej(e); }
-    });
-}
-let adexiumWidget = null, adexiumPendingResolve = null;
-function initAdexium() {
-    try {
-        if (typeof AdexiumWidget !== 'undefined' && !adexiumWidget) {
-            adexiumWidget = new AdexiumWidget({
-                wid: '43f99621-94b8-4887-be40-833bbca54b9e',
-                adFormat: 'interstitial'
-            });
-            try { adexiumWidget.autoMode(); } catch(e) {}
-            adexiumWidget.on('adReceived', ad => { try { adexiumWidget.displayAd(ad); } catch(e) {} });
-            const done = () => {
-                if (adexiumPendingResolve) { const r = adexiumPendingResolve; adexiumPendingResolve = null; r.resolve(); }
-            };
-            adexiumWidget.on('adPlaybackCompleted', done);
-            adexiumWidget.on('adClosed', done);
-            adexiumWidget.on('noAdFound', () => {
-                if (adexiumPendingResolve) { const r = adexiumPendingResolve; adexiumPendingResolve = null; r.reject("no ad"); }
-            });
-        }
-    } catch(e) {}
-}
-function playAdexiumAd(wid) {
-    return new Promise((res, rej) => {
-        if (!adexiumWidget) return rej("Adexium missing");
-        try {
-            adexiumPendingResolve = { resolve: res, reject: rej };
-            setTimeout(() => { if (adexiumPendingResolve) { adexiumPendingResolve = null; rej("timeout"); } }, 30000);
-            adexiumWidget.requestAd('interstitial');
-        } catch(e) { rej(e); }
-    });
-}
-function initOnClickA(spotId) {
-    try {
-        if (typeof window.initCdTma === 'function') {
-            window.initCdTma({ id: String(spotId || '6151070') }).then(s => { window.show = s; }).catch(()=>{});
-        }
-    } catch(e) {}
-}
-function playOnClickAAd(spotId) {
-    return new Promise((res, rej) => {
-        try {
-            const run = (fn) => { if (typeof fn === 'function') fn().then(res).catch(rej); else rej("show missing"); };
-            if (typeof window.show === 'function') run(window.show);
-            else if (typeof window.initCdTma === 'function') {
-                window.initCdTma({ id: String(spotId || '6151070') }).then(s => { window.show = s; run(s); }).catch(rej);
-            } else rej("OnClickA missing");
-        } catch(e) { rej(e); }
-    });
-}
-function playGigaPubAd() {
-    return new Promise((res, rej) => {
-        if (typeof window.showGiga !== 'function') return rej("GigaPub missing");
-        try { window.showGiga().then(res).catch(rej); } catch(e) { rej(e); }
-    });
-}
-async function playAdByNetwork(key, videoData) {
-    const net = networkConfig[key] || {};
-    const adId = videoData?.ad_network_id || net.adId || '';
-    switch (key) {
-        case 'adsgram': {
-            let bid = adId;
-            if (!bid && legacyAdsgramIds.length) bid = legacyAdsgramIds[Math.floor(Math.random() * legacyAdsgramIds.length)];
-            return playAdsgramAd(bid);
-        }
-        case 'monetag': {
-            const zone = adId || settings.monetag_id || '11763519';
-            return playMonetagAd(zone);
-        }
-        case 'bengalads':
-            return playBengalAdsAd(adId || 'int_ed2771990e1cca356683e1c098d94a0f68b9696c');
-        case 'taddy':
-            return playTaddyAd(adId || 'd52908775fd0f216c33e24a730d4c9b5');
-        case 'adsbitvex':
-            return playAdsBitvexAd();
-        case 'adexium':
-            return playAdexiumAd(adId || '43f99621-94b8-4887-be40-833bbca54b9e');
-        case 'onclicka':
-            return playOnClickAAd(adId || '6151070');
-        case 'gigapub':
-            return playGigaPubAd();
-        default:
-            try { return await playAdsgramAd(adId); }
-            catch(e) {
-                try { return await playBengalAdsAd(adId); }
-                catch(e2) { throw new Error("No ad network available"); }
-            }
-    }
+/* প্রথম অ্যাড Rewarded, দ্বিতীয়টা Interstitial; একটার ID না থাকলে অন্যটা */
+function playAd(index) {
+    const { reward, inter } = adsgramIds;
+    return playAdsgramAd(index % 2 === 0 ? (reward || inter) : (inter || reward));
 }
 
 /* ============ UNLOCK FLOW ============ */
@@ -2623,10 +2416,7 @@ window.handleUnlock = (videoId, req) => {
     if (count >= req) { haptic('success'); window.open(video.download_link, '_blank'); return; }
     if (getDaily() >= (settings.ads_limit || 20)) { haptic('error'); showToast("Daily limit reached!", 'error'); return; }
 
-    const key = video.ad_network || 'adsgram';
-    const name = video.ad_network_name || networkConfig[key]?.name || key.toUpperCase();
-    const net = networkConfig[key];
-    if (net && net.enabled === false) { haptic('error'); showToast(`⚠️ ${name} বন্ধ আছে!`, 'error'); return; }
+    const key = 'adsgram', name = 'Adsgram';
     currentAdSession = { video, key, name, req, done: 0 };
     showOverlay(`বিজ্ঞাপন লোড হচ্ছে... (1/${ADS_PER_STEP})`);
     playSingleAd(video, key, name, req);
@@ -2665,7 +2455,7 @@ async function playSingleAd(video, key, name, req) {
         setOverlayLoading(`বিজ্ঞাপন লোড হচ্ছে... (${session.done + 1}/${ADS_PER_STEP})`);
 
         let ok = false;
-        try { await playAdByNetwork(key, video); ok = true; } catch (e) {
+        try { await playAd(session.done); ok = true; } catch (e) {
             console.warn("Ad failed:", key, e);
         }
         if (!alive()) return;
