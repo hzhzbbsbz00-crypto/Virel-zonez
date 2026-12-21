@@ -1201,6 +1201,18 @@ body {
 .hr-img em{position:absolute;top:7px;left:7px;font-style:normal;font-size:10px;font-weight:800;padding:3px 9px;border-radius:99px;color:#14060a}
 .hr-img span{position:absolute;left:7px;bottom:7px;font-size:11px;font-weight:700;padding:3px 9px;border-radius:99px;background:rgba(0,0,0,.72)}
 .hr-name{padding:8px 10px;font:600 13px/1.45 'Hind Siliguri',sans-serif;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;height:38px;box-sizing:content-box}
+/* ===== DETAIL: match reference ===== */
+.dt-brand{text-align:center;padding:26px 14px;margin-bottom:16px;border-radius:26px;border:1px solid var(--glass-border);background:linear-gradient(135deg,#2b0d17,#1a0a14)}
+.dt-brand b{display:block;font:700 28px Georgia,serif;letter-spacing:2px;background:var(--primary-gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dt-brand small{display:block;margin-top:8px;font-size:10.5px;font-weight:700;letter-spacing:3px;color:#d9b3c0}
+.single-view .back-btn{padding:8px 20px 8px 8px}
+.single-view .back-btn i{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--primary-gradient);color:#1a0610}
+.dt-steps{flex-wrap:wrap;overflow:visible;row-gap:10px}
+.dt-step{flex:1 0 16%;min-width:0;font-size:10px}
+.dt-step b{width:30px;height:30px}
+.dt-step+.dt-step::before{top:14px;right:calc(50% + 15px);width:calc(100% - 30px)}
+.bottom-nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:8px;border:1px solid var(--glass-border);border-radius:30px}
+.nav-item.active{color:#ff6fa5;background:rgba(255,45,120,.14)}
 </style>
 </head>
 <body>
@@ -1276,6 +1288,7 @@ body {
     </div>
 
     <div id="singleView" class="single-view">
+        <div class="dt-brand"><b id="dtBrand">VIP VIRAL VIDEOS</b><small>PREMIUM VIRAL CONTENT</small></div>
         <button class="back-btn" onclick="closeSingle()">
             <i class="fas fa-arrow-left"></i> ফিরে যান
         </button>
@@ -1485,6 +1498,7 @@ function renderWelcome(rs) {
     const greet = h >= 5 && h < 12 ? 'শুভ সকাল! 🌅' : h >= 12 && h < 16 ? 'শুভ দুপুর! ☀️' : h >= 16 && h < 18 ? 'শুভ বিকাল! 🌇' : h >= 18 && h < 20 ? 'শুভ সন্ধ্যা! 🌆' : 'শুভ রাত্রি! 🌙';
     document.getElementById('wcHello').textContent = greet + ' ' + (USER?.name || '') + ' ✨';
     document.getElementById('wcBrand').textContent = rs.welcome_brand || 'VIP VIRAL VIDEOS';
+    document.getElementById('dtBrand').textContent = rs.welcome_brand || 'VIP VIRAL VIDEOS';
     document.getElementById('wcText').textContent = rs.welcome_text || 'আজকের নতুন ভাইরাল কনটেন্ট আপনার জন্য অপেক্ষা করছে। প্রতিদিন নতুন ভিডিও আনলক করুন!';
     const join = document.getElementById('wcJoin');
     join.onclick = () => {
