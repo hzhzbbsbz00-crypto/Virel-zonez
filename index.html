@@ -1653,9 +1653,33 @@ function saveUserCommentLikes() {
         try { tg.CloudStorage.setItem('bp_comment_likes', JSON.stringify(arr)); } catch(e) {}
     }
 }
+const UNLOCK_TTL_MS = 5 * 60 * 1000;   // আনলক ৫ মিনিট পর আবার লক
 function getProgress(id) {
     if (!USER) return 0;
+    const ts = parseInt(localStorage.getItem(storageKey('u_' + id)) || 0);
+    if (ts && Date.now() - ts >= UNLOCK_TTL_MS) {
+        localStorage.removeItem(storageKey('u_' + id));
+        localStorage.setItem(storageKey('p_' + id), 0);
+        return 0;
+    }
     return parseInt(localStorage.getItem(storageKey('p_' + id)) || 0);
+}
+function markUnlocked(id) {
+    if (!USER) return;
+    localStorage.setItem(storageKey('u_' + id), String(Date.now()));
+}
+/* মেয়াদ শেষ হয়েছে কিনা দেখে; পুরনো আনলকড ভিডিওর টাইমার না থাকলে এখন থেকে শুরু করে */
+function sweepUnlocks() {
+    if (!USER || !allVideos || !allVideos.length) return false;
+    let changed = false;
+    allVideos.forEach(v => {
+        const req = v.ad_watches_required || 1;
+        const hadTs = !!localStorage.getItem(storageKey('u_' + v.id));
+        const before = parseInt(localStorage.getItem(storageKey('p_' + v.id)) || 0);
+        if (before >= req && !hadTs) { markUnlocked(v.id); return; }
+        if (before > 0 && getProgress(v.id) === 0) changed = true;
+    });
+    return changed;
 }
 function setProgress(id, val) {
     if (!USER) return;
@@ -2081,6 +2105,7 @@ window.submitComment = () => {
 
 /* ============ CARDS ============ */
 function renderCards() {
+    sweepUnlocks();
     const div = document.getElementById('cards');
     const q = document.getElementById('searchInput').value.toLowerCase();
     const list = allVideos.filter(v =>
@@ -2532,6 +2557,7 @@ async function playSingleAd(video, key, name, req) {
     if (!alive()) return;
     const np = getProgress(video.id) + 1;
     setProgress(video.id, np);
+    if (np >= req) markUnlocked(video.id);
     finishUnlock(video, req, np);
 }
 
@@ -2654,9 +2680,27 @@ function renderLiked() {
     updateStats();
 }
 
+/* ============ AUTO RE-LOCK TIMER ============ */
+setInterval(() => {
+    if (!sweepUnlocks()) return;
+    if (document.getElementById('loadingOverlay').classList.contains('show')) return;
+    if (currentSingleId && document.getElementById('singleView').classList.contains('active')) openSingle(currentSingleId);
+    renderCards();
+    showToast("🔒 আনলকের মেয়াদ শেষ, ভিডিও আবার লক হয়েছে");
+}, 10000);
+
 /* ============ NAV ============ */
 window.nav = (id, btn) => {
     haptic('select');
+    if (document.getElementById('singleView').classList.contains('active')) {
+        document.getElementById('singleView').classList.remove('active');
+        document.getElementById('mainContent').style.display = 'block';
+        currentSingleId = null;
+        if (tg?.BackButton && !document.getElementById('commentModal').classList.contains('active')) tg.BackButton.hide();
+        try { window.history.pushState({}, '', window.location.pathname); } catch(e) {}
+        renderCards();
+        window.scrollTo(0, 0);
+    }
     ['homeSec', 'likedSec', 'tutSec', 'linkSec'].forEach(s => document.getElementById(s).classList.add('hidden'));
     document.getElementById(id).classList.remove('hidden');
     document.querySelectorAll('.nav-item').forEach(x => x.classList.remove('active'));
@@ -2674,6 +2718,7 @@ document.getElementById('searchInput').oninput = renderCards;
 window.toggleLike = (id) => window.toggleVideoLike(id);
 
 /* ============ SINGLE VIEW ============ */
+let currentSingleId = null;
 window.openSingle = (id) => {
     const v = allVideos.find(x =>
         x.id === id || x.id === '-' + id || x.id.replace(/^-/, '') === id
@@ -2683,6 +2728,7 @@ window.openSingle = (id) => {
     document.getElementById('mainContent').style.display = 'none';
     if (first) window.scrollTo(0, 0);
     document.getElementById('singleView').classList.add('active');
+    currentSingleId = v.id;
     document.getElementById('singleCardContainer').innerHTML = '';
     document.getElementById('singleCardContainer').appendChild(createDetail(v));
     if (tg?.BackButton) tg.BackButton.show();
@@ -2691,6 +2737,7 @@ window.openSingle = (id) => {
 window.closeSingle = () => {
     document.getElementById('singleView').classList.remove('active');
     document.getElementById('mainContent').style.display = 'block';
+    currentSingleId = null;
     if (tg?.BackButton && !document.getElementById('commentModal').classList.contains('active')) tg.BackButton.hide();
     try { window.history.pushState({}, '', window.location.pathname); } catch(e) {}
     renderCards();
