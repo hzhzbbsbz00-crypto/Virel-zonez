@@ -1143,6 +1143,13 @@ body {
 .wc-btn{width:100%;margin-top:12px;padding:15px;border:0;border-radius:16px;font:700 16px 'Hind Siliguri',sans-serif;cursor:pointer}
 .wc-start{background:linear-gradient(120deg,#ff2d75,#ff6fa5,#e879f9,#ff2d75);color:#1a0610}
 .wc-join{background:#27a7e7;color:#fff}
+.wc{background:radial-gradient(circle at 50% 8%,#3a1220 0,#12060a 55%,#0a0408 100%)}
+.wc ~ .toast,.toast{z-index:9500}
+.wc-box{background:linear-gradient(180deg,#2a0f16 0,#110b07 38%,#0d0805 100%)}
+.wc-star{width:120px;height:120px;font-size:44px;border:4px solid transparent;background:linear-gradient(#10040a,#10040a) padding-box,linear-gradient(135deg,#ff2d75,#e879f9,#ff2d75) border-box}
+.wc-star i{background:linear-gradient(135deg,#ff6fa5,#e879f9,#ff2d75);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.wc-start{box-shadow:0 8px 28px rgba(255,45,120,.45)}
+.wc-join{box-shadow:0 8px 24px rgba(39,167,231,.4)}
 </style>
 </head>
 <body>
@@ -1429,9 +1436,9 @@ function renderWelcome(rs) {
     document.getElementById('wcBrand').textContent = rs.welcome_brand || 'VIP VIRAL VIDEOS';
     document.getElementById('wcText').textContent = rs.welcome_text || 'আজকের নতুন ভাইরাল কনটেন্ট আপনার জন্য অপেক্ষা করছে। প্রতিদিন নতুন ভিডিও আনলক করুন!';
     const join = document.getElementById('wcJoin');
-    join.style.display = link.startsWith('https://') ? 'block' : 'none';
     join.onclick = () => {
         haptic('light');
+        if (!link.startsWith('https://')) { showToast('চ্যানেল লিংক এখনো বসানো হয়নি', 'error'); return; }
         if (link.startsWith('https://t.me/') && tg?.openTelegramLink) tg.openTelegramLink(link);
         else window.open(link, '_blank');
     };
@@ -1680,6 +1687,7 @@ function initApp() {
         if (s.val()) Object.values(s.val()).forEach(b => legacyBanners.push(b));
         renderCards();
     });
+    renderWelcome({});
     onValue(ref(db, 'settings'), s => {
         renderWelcome(s.val() || {});
         if (s.val()) {
