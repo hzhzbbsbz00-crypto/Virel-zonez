@@ -1230,6 +1230,110 @@ body {
 .dt-step+.dt-step::before{top:14px;right:calc(50% + 15px);width:calc(100% - 30px)}
 .bottom-nav{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom,0px));padding:8px;border:1px solid var(--glass-border);border-radius:30px}
 .nav-item.active{color:#ff6fa5;background:rgba(255,45,120,.14)}
+/* ===================== PREMIUM + CYAN THEME ===================== */
+:root{
+    --cyan:#22d3ee; --cyan-soft:rgba(34,211,238,.14); --cyan-line:rgba(34,211,238,.28);
+    --pink:#ff4d8d; --violet:#c084fc;
+    --primary-gradient:linear-gradient(120deg,#ff4d8d 0%,#c084fc 52%,#22d3ee 100%);
+    --glass-border:rgba(255,255,255,.09);
+    --bg-nav:rgba(12,8,16,.78);
+}
+body{
+    background-image:
+        radial-gradient(ellipse 70% 40% at 100% 0%, rgba(34,211,238,.13) 0%, transparent 60%),
+        radial-gradient(ellipse 70% 45% at 0% 10%, rgba(255,77,141,.12) 0%, transparent 60%),
+        radial-gradient(ellipse 80% 40% at 50% 100%, rgba(192,132,252,.10) 0%, transparent 60%);
+}
+::-webkit-scrollbar-thumb{background:rgba(34,211,238,.4)}
+
+/* glass cards with soft gradient edge */
+.card,.dt-box,.dt-guide,.hr-card{
+    background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.015)) , #120b14;
+    border:1px solid rgba(255,255,255,.09);
+    box-shadow:0 10px 30px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.06);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+    transition:transform .3s var(--ease), border-color .3s, box-shadow .3s;
+}
+.card:active,.hr-card:active{transform:scale(.985)}
+.card:hover,.hr-card:hover{border-color:var(--cyan-line);box-shadow:0 14px 36px rgba(0,0,0,.5),0 0 22px rgba(34,211,238,.10)}
+.dt-box{border-color:rgba(34,211,238,.16)}
+
+/* primary buttons: gradient + soft shine */
+.unlock-btn,.dt-unlock{
+    background:var(--primary-gradient);color:#14060f;
+    font-weight:800;letter-spacing:.8px;
+    box-shadow:0 8px 24px rgba(255,77,141,.30),0 0 18px rgba(34,211,238,.22), inset 0 1px 0 rgba(255,255,255,.35);
+    position:relative;overflow:hidden;
+}
+.unlock-btn::after,.dt-unlock::after{
+    content:'';position:absolute;top:0;left:-60%;width:40%;height:100%;
+    background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);
+    transform:skewX(-20deg);animation:premShine 3.6s ease-in-out infinite;pointer-events:none;
+}
+@keyframes premShine{0%,55%{left:-60%}100%{left:130%}}
+.unlock-btn.done,.dt-unlock.done{
+    background:linear-gradient(120deg,#10b981,#22d3ee);color:#04140f;
+    box-shadow:0 8px 24px rgba(16,185,129,.30),0 0 18px rgba(34,211,238,.25), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.link-btn,.dt-side,.dt-act,.social-btn{
+    background:rgba(255,255,255,.05);border:1px solid var(--glass-border);color:#e9d5ff;
+}
+.link-btn,.dt-side{color:var(--cyan)}
+.link-btn:active,.dt-side:active,.dt-act:active{border-color:var(--cyan-line)}
+
+/* section heads + badges */
+.hr-head{letter-spacing:.2px}
+.hr-head i{box-shadow:0 6px 16px rgba(0,0,0,.35)}
+.new{background:linear-gradient(135deg,#22d3ee,#06b6d4)!important}
+.top{background:linear-gradient(135deg,#ff4d8d,#c084fc)!important}
+.hot{background:linear-gradient(135deg,#ff5a75,#ff9a56)!important}
+.hr-img em.new{color:#02242b}
+.hr-img span,.view-count-badge{background:rgba(8,6,12,.7);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.1)}
+.view-count-badge i{color:var(--cyan)}
+.premium-tag{background:linear-gradient(120deg,#fbbf24,#f59e0b);color:#2a1700;box-shadow:0 4px 14px rgba(251,191,36,.35)}
+.ad-network-badge i{color:var(--cyan)}
+
+/* detail page */
+.dt-title{background:linear-gradient(120deg,#fff 30%,#d9f6ff);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.2px}
+.dt-head em{color:var(--cyan)}
+.dt-step.now b,.dt-step.ok b{border-color:var(--cyan);background:var(--primary-gradient);box-shadow:0 0 16px rgba(34,211,238,.45)}
+.dt-step.now,.dt-step.ok{color:#e8fbff}
+.dt-step b{border-color:rgba(255,255,255,.18)}
+.dt-step+.dt-step::before{background:linear-gradient(90deg,rgba(255,77,141,.5),rgba(34,211,238,.5))}
+.dt-guide p i{color:var(--cyan)}
+.single-view .back-btn i{background:var(--primary-gradient)}
+
+/* search + filters */
+.search-input:focus{border-color:var(--cyan);box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+.filter-btn{border:1px solid var(--glass-border);background:rgba(255,255,255,.04)}
+.filter-btn.active{background:var(--primary-gradient)!important;color:#14060f!important;border-color:transparent;box-shadow:0 6px 18px rgba(34,211,238,.22)}
+
+/* floating glass bottom nav */
+.bottom-nav{
+    background:var(--bg-nav);
+    border:1px solid rgba(255,255,255,.10);
+    box-shadow:0 18px 40px rgba(0,0,0,.55),0 0 28px rgba(34,211,238,.08), inset 0 1px 0 rgba(255,255,255,.07);
+    backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);
+}
+.nav-item{transition:color .25s, background .25s, transform .2s}
+.nav-item:active{transform:scale(.94)}
+.nav-item.active{
+    color:var(--cyan);
+    background:linear-gradient(160deg,rgba(34,211,238,.16),rgba(255,77,141,.10));
+    box-shadow:inset 0 0 0 1px var(--cyan-line);
+}
+.nav-item.active i{filter:drop-shadow(0 0 8px rgba(34,211,238,.7))}
+
+/* welcome popup */
+.wc-box{border-color:var(--cyan-line);box-shadow:0 0 70px rgba(34,211,238,.14),0 0 50px rgba(255,77,141,.12)}
+.wc-star{border-color:var(--cyan);color:var(--cyan);box-shadow:0 0 40px rgba(34,211,238,.5)}
+.wc-hello{background:var(--primary-gradient);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dt-brand{background:linear-gradient(135deg,rgba(255,77,141,.14),rgba(34,211,238,.10)),#120b14;border-color:var(--cyan-line)}
+.stat-item:nth-child(1)::before{background:linear-gradient(90deg,#06b6d4,#22d3ee,#06b6d4);background-size:200% auto}
+.stat-item:nth-child(1) .stat-icon{color:#22d3ee}
+.stat-item:nth-child(1) .stat-value{background:linear-gradient(135deg,#67e8f9,#22d3ee,#818cf8);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.stat-item{background:linear-gradient(160deg,rgba(255,255,255,.055),rgba(255,255,255,.015)),#120b14;border:1px solid rgba(255,255,255,.09);box-shadow:0 10px 26px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.06)}
+@media (prefers-reduced-motion:reduce){.unlock-btn::after,.dt-unlock::after{animation:none}}
 </style>
 </head>
 <body>
